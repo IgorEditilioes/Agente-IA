@@ -1,0 +1,13 @@
+■ 6. RAG – Retrieval-Augmented Generation
+RAG é uma abordagem que combina recuperação de informações com geração de texto. Ela
+permite que modelos de linguagem utilizem conhecimento externo atualizado durante a geração de
+respostas.
+Benefícios do RAG:
+
+Redução de alucinações
+
+Maior precisão contextual
+
+Atualização dinâmica de conhecimento
+
+Respostas técnicas mais confiá
