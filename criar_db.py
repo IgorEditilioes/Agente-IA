@@ -1,49 +1,75 @@
 # Carregar variáveis de ambiente
 from dotenv import load_dotenv
-# Ferramenta do LangChain para carregar documentos PDF
+import re
+
+# Loader de PDF
 from langchain_community.document_loaders import PyPDFDirectoryLoader
-# Ferramenta do LangChain para dividir textos em pedaços menores
+
+# Splitter
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-# Ferramenta do LangChain para criar um banco de dados vetorial
+
+# Vector Store
 from langchain_chroma.vectorstores import Chroma
-# Ferramenta do LangChain para fazer embeddings(representacoes vetoriais)
+
+# Embeddings
 from langchain_openai.embeddings import OpenAIEmbeddings
 
 
-
-
 load_dotenv()
-"""Função principal para criar o banco de dados vetorial.
-Carrega documentos, cria chunks e vetoriza-os."""
+
+
+def limpar_texto(texto: str) -> str:
+    """Remove caracteres estranhos e normaliza espaços."""
+    texto = texto.replace('\x7f', ' ')
+    texto = re.sub(r'\s+', ' ', texto)
+    return texto.strip()
+
+
 def criar_db():
     documentos = carregar_documentos()
     chunks = criar_chunks(documentos)
     vetorizar_chunks(chunks)
-    
-"""Função para carregar documentos PDF de um diretório específico usando
-PyPDFDirectoryLoader do LangChain_community.document_loaders."""
+
+
 def carregar_documentos():
     carregador = PyPDFDirectoryLoader("docs", glob="*.pdf")
     documentos = carregador.load()
+
+    # Limpeza de texto (CRÍTICO)
+    for doc in documentos:
+        doc.page_content = limpar_texto(doc.page_content)
+
     return documentos
 
-"""Função para dividir os documentos carregados em pedaços menores usando
-RecursiveCharacterTextSplitter do LangChain_text_splitters."""
+
 def criar_chunks(documentos):
-    separador_documentos = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200,
+    separador = RecursiveCharacterTextSplitter(
+        separators=[
+            "\n■ ",
+            "\n■■ ",
+            "\n\n",
+            "\n",
+            " "
+        ],
+        chunk_size=900,
+        chunk_overlap=150,
         length_function=len,
         add_start_index=True,
     )
-    chunks = separador_documentos.split_documents(documentos)
-    print(len(chunks))
+
+    chunks = separador.split_documents(documentos)
+    print(f"Total de chunks criados: {len(chunks)}")
     return chunks
 
-"""Função para vetorizar os pedaços criados usando Chroma do LangChain_chroma.vectorstores
-e OpenAIEmbeddings do LangChain_openai.embeddings."""
-def vetorizar_chunks(chunks):
-    db = Chroma.from_documents(chunks, OpenAIEmbeddings(), persist_directory="db")
-    print('Banco de dados criado com sucesso!')
 
-criar_db()
+def vetorizar_chunks(chunks):
+    Chroma.from_documents(
+        documents=chunks,
+        embedding=OpenAIEmbeddings(),
+        persist_directory="db"
+    )
+    print("Banco de dados vetorial criado com sucesso!")
+
+
+if __name__ == "__main__":
+    criar_db()
